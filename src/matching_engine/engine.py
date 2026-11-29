@@ -19,6 +19,7 @@ from matching_engine.types import (
     Quantity,
     RejectReason,
     Side,
+    Snapshot,
     StpId,
     StpPolicy,
     make_price,
@@ -71,6 +72,12 @@ class Engine:
 
     def depth(self, side: Side) -> list[tuple[Price, int]]:
         return self._book.depth(side)
+
+    def snapshot(self) -> Snapshot:
+        return Snapshot(
+            bids=self._book.snapshot_side(Side.BUY),
+            asks=self._book.snapshot_side(Side.SELL),
+        )
 
     def is_resting(self, order_id: OrderId) -> bool:
         return self._index.lookup(order_id) is not None

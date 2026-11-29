@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from sortedcontainers import SortedDict
 
-from matching_engine.types import LimitOrder, Price, Side
+from matching_engine.types import LevelView, LimitOrder, OrderView, Price, Side
 
 
 @dataclass(eq=False, repr=False)
@@ -97,3 +97,16 @@ class Book:
         return [
             (price, sum(order.remaining for order in level)) for price, level in ordered
         ]
+
+    def snapshot_side(self, side: Side) -> tuple[LevelView, ...]:
+        levels = self._levels(side)
+        ordered = reversed(levels.items()) if side is Side.BUY else levels.items()
+        return tuple(
+            LevelView(
+                price=price,
+                orders=tuple(
+                    OrderView(o.id, o.remaining, o.qty, o.stp_id) for o in level
+                ),
+            )
+            for price, level in ordered
+        )

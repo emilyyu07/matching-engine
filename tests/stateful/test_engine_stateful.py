@@ -207,6 +207,25 @@ class EngineStateMachine(RuleBasedStateMachine):
             assert self.engine.depth(side) == expected
 
     @invariant()
+    def snapshot_matches_event_rebuilt_book(self) -> None:
+        snap = self.engine.snapshot()
+        seen = {}
+        for side, levels in ((Side.BUY, snap.bids), (Side.SELL, snap.asks)):
+            prices = [lv.price for lv in levels]
+            assert prices == sorted(prices, reverse=(side is Side.BUY))
+            for level in levels:
+                ids = [o.id for o in level.orders]
+                assert ids == sorted(ids)  # FIFO: id is seq, priority is seq
+                for o in level.orders:
+                    seen[o.id] = (side, level.price, o.remaining, o.stp_id)
+                    assert 0 < o.remaining <= o.qty
+        expected = {
+            oid: (m.side, m.price, m.remaining, m.stp_id)
+            for oid, m in self.model.items()
+        }
+        assert seen == expected
+
+    @invariant()
     def book_is_never_crossed(self) -> None:
         bid, ask = self.engine.best_bid(), self.engine.best_ask()
         assert bid is None or ask is None or bid < ask

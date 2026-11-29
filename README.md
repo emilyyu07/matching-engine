@@ -42,10 +42,11 @@ from matching_engine.types import OrderId, Side
 
 e = Engine()
 e.submit_limit_order(Side.SELL, 100, 5)  # [Rested(order_id=1, side=SELL, ...)]
-e.submit_limit_order(Side.BUY, 101, 3)   # [Trade(price=100, qty=3, ...)]
-e.cancel(OrderId(1))                     # [Cancelled(remaining=2, purpose=REQUESTED, ...)]
+e.submit_limit_order(Side.BUY, 101, 3)  # [Trade(price=100, qty=3, ...)]
+e.cancel(OrderId(1))  # [Cancelled(remaining=2, purpose=REQUESTED, ...)]
 e.best_ask()
-e.depth(Side.SELL)
+e.depth(Side.SELL)  # [(price, total remaining), ...]
+e.snapshot()  # per-level FIFO queues of OrderView, as frozen copies
 ```
 
 ## Testing

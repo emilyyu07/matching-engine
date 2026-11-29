@@ -23,6 +23,7 @@ order book and matching engine (price-time priority).
 | D-16 | Benchmark methodology                     | Implemented |
 | D-17 | Order representation                      | Implemented |
 | D-18 | Self-trade prevention                     | Implemented |
+| D-19 | Read-only book snapshot                   | Implemented |
 
 ---
 
@@ -594,6 +595,44 @@ structure.
 `test_cancel_newest_*`, `test_cancel_oldest_*`); the stateful test checks that
 no trade pairs the same `stp_id` and that every Cancel Oldest removal is the
 front of the book.
+
+---
+
+## D-19: Read-only book snapshot
+
+**Decision:** `Engine.snapshot()` returns a `Snapshot(bids, asks)` of frozen
+views: `LevelView(price, orders)` holds `OrderView(id, remaining, qty, stp_id)`
+in queue order (front first). Bids and asks both run best price first.
+`LevelView.total` is the level's remaining quantity. Built by
+`Book.snapshot_side`, which copies every order, so no `OrderHandle` or live
+`LimitOrder` leaves the engine (D-12).
+
+**Why:** _(to be written)_
+
+**Options and trade-offs:**
+
+- **Snapshot (chosen).** Exposes ground truth: the queue the engine actually
+  holds, testable against `depth()` and the event-rebuilt book. Costs a wider
+  read API and O(resting orders) per call, only when asked (nothing on the
+  matching path changes).
+- **Reconstruct from the event stream only.** No core change, and it fits D-10's
+  "book can be rebuilt from events". But every consumer needs its own fold. A
+  bug there shows a book the engine doesn't have, and events omit data a
+  consumer wants: `Rested` carries no `stp_id` and no original quantity, so
+  the consumer must re-attach them from the command.
+- **Return live handles or the internal `Book`.** Free, but a caller could
+  corrupt the book or desync it from the order index (the risk D-12 closed).
+- **`depth()` alone.** Aggregated per level, so it can't show queue order or
+  partial fills at the order level.
+
+**Not exposed:** `stp_policy`. Only the incoming order's policy matters
+(D-18), so showing it on a resting order would suggest it is consulted.
+
+**Tests:** `tests/unit/test_snapshot.py`; the stateful test checks, after every
+command, that the snapshot equals the event-rebuilt book order by order (side,
+price, remaining, `stp_id`), prices are best-first, ids rise within a level
+(FIFO), and `0 < remaining <= qty`. Two hand-injected bugs (reversed queue,
+`remaining` reported as `qty`) were both caught.
 
 ---
 

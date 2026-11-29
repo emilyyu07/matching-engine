@@ -74,3 +74,29 @@ class MarketOrder(_OrderBase):
 
 
 Order = LimitOrder | MarketOrder
+
+
+@dataclass(frozen=True)
+class OrderView:
+    """Read-only copy of one resting order (D-19)."""
+
+    id: OrderId
+    remaining: Quantity
+    qty: Quantity
+    stp_id: StpId | None
+
+
+@dataclass(frozen=True)
+class LevelView:
+    price: Price
+    orders: tuple[OrderView, ...]  # queue order: front first
+
+    @property
+    def total(self) -> Quantity:
+        return Quantity(sum(order.remaining for order in self.orders))
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    bids: tuple[LevelView, ...]  # best (highest) first
+    asks: tuple[LevelView, ...]  # best (lowest) first
