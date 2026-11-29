@@ -18,9 +18,9 @@ order book and matching engine (price-time priority).
 | D-11 | Partial fills and queue position          | Implemented |
 | D-12 | Engine API                                | Implemented |
 | D-13 | Reference engine and differential testing | Implemented |
-| D-14 | Replay log format                         | Open        |
-| D-15 | Mutation testing approach                 | Open        |
-| D-16 | Benchmark methodology                     | Open        |
+| D-14 | Replay log format                         | Implemented |
+| D-15 | Mutation testing approach                 | Implemented |
+| D-16 | Benchmark methodology                     | Implemented |
 | D-17 | Order representation                      | Implemented |
 | D-18 | Self-trade prevention                     | Implemented |
 
@@ -110,14 +110,21 @@ insert/delete of levels without hand-written tree code.
 - One combined structure for both sides: no asymptotic win, less readable.
 
 **Caveat:** `sortedcontainers` documents insert/delete as roughly O(√n)
-internally (a list of sorted sublists), not O(log n). Not benchmarked; revisit
-in the benchmark phase (D-16).
+internally (a list of sorted sublists), not O(log n).
+
+**Measured (default workload, seed 42, n=100k):** ~283k cmds/s; `SortedDict`
+ops ≈ 16% of profiled time; book holds ≤ ~11 levels per side. Not a bottleneck
+at that size.
+
+**Scaling (D-16 sweep):** from 10 to 100k levels, creating or emptying a level
+costs ~1.25x more (log-log slope 0.02-0.03; √n would be 0.5). The caveat doesn't
+bite at engine level; the sweep doesn't isolate `SortedDict` itself.
 
 ---
 
 ## D-05: Price-level container
 
-**Decision:** A doubly-linked list of private `_Node`s per level (`head` /
+**Decision:** A doubly-linked list of `OrderHandle` nodes per level (`head` /
 `tail`), with the order-ID index (D-06) mapping `OrderId` to its node.
 Append, pop-front and cancel are all O(1).
 
@@ -128,8 +135,8 @@ neighbours.
 
 **Design notes:**
 
-- Links live on a `_Node` wrapper, not on `LimitOrder`, so the dataclass's
-  generated `__eq__` doesn't recurse through book neighbours. `_Node` uses
+- Links live on an `OrderHandle` wrapper, not on `LimitOrder`, so the dataclass's
+  generated `__eq__` doesn't recurse through book neighbours. `OrderHandle` uses
   `eq=False, repr=False` for the same reason.
 - `OrderHandle.removed` guards against double removal through a stale handle
   (found by hand review, see DESIGN.md).
@@ -422,6 +429,104 @@ trade at the aggressor's price. An independent second implementation can.
 
 ---
 
+## D-14: Replay log format
+
+**Decision:**
+
+- JSONL, format v1: a header `{"format": 1, "seed", "n"}`, then one command
+  per line, tagged `"t": "Limit" | "Market" | "Cancel"`.
+- Commands only, never events or book state: the engine is deterministic
+  (D-12), so commands reproduce everything.
+- Raw inputs are logged as given, invalid ones included. Enums are tagged
+  `{"enum", "name"}`, so `Side.BUY` and the string `"buy"` differ on disk.
+- Replay runs engine, reference and invariant checker in lockstep and reports
+  the first divergence.
+- `read_log` refuses an unknown format version or a command count that
+  disagrees with the header (a truncated log).
+
+**Why:** Commands are the smallest input that fully determines a run. Logging
+events too would add a second source of truth that could disagree.
+
+**Invariant 8** ("events replayed from the log reconstruct the book") is met in
+memory: the checker rebuilds the book from events and compares it to the engine
+after every command. On-disk event logs are post-v1 (PROJECT.md section 13).
+
+**Limits:** no snapshots, so recovery replays from the start. `Command` lives
+in `sim/`, not the engine (D-12's `process(command)` is still deferred).
+
+**Tests:** `tests/unit/test_replay.py`.
+
+---
+
+## D-15: Mutation testing approach
+
+**Decision:**
+
+- 20 hand-written mutants (`mutation/catalogue.py`). Each is one exact-match
+  source substitution and names the invariant or SPEC rule it breaks.
+- The runner copies the package to a temp dir, checks the copy is what gets
+  imported, and runs the full suite with a fixed Hypothesis seed. The unmutated
+  baseline must pass first. A timeout counts as killed: a hang is a caught bug.
+- The report lists which test layers caught each mutant.
+
+**Why not a tool (mutmut, cosmic-ray):** tools generate many operator-swap
+mutants, some equivalent to the original, and triaging them costs more than
+writing targeted ones. Each hand-written mutant is a plausible real bug tied to
+a SPEC rule. (General knowledge of these tools, not measured here.)
+
+**Trade-off:** covers only bugs we thought of; a tool explores ones we didn't.
+
+**Result (2026-11-28):** 20/20 killed. `stp-id-bool-accepted` is caught only by
+the differential and unit layers.
+
+**Would revisit if:** a real bug escapes the suite (add it as a mutant), or to
+run a tool once looking for blind spots.
+
+---
+
+## D-16: Benchmark methodology
+
+**Decision:** a stdlib-only harness, `python -m bench.run`, with three
+measurements. Commands are pre-generated and pre-bound so the timed loop
+measures only the engine. GC stays on and is reported. Each result records
+commit, dirty flag, Python version and machine (`--json` saves it).
+
+1. **Throughput:** commands/s on the default generator mix, fresh engine per
+   run, one warm-up run discarded, median of 5.
+2. **Latency:** `perf_counter_ns` around each call, p50/p99/p99.9/max per
+   command kind (nearest rank). A separate pass, since clock reads add a fixed
+   cost per call.
+3. **Level sweep:** L = 10 to 100k ask levels. Each timed pair rests a sell at a
+   new price, then cancels it, so L stays fixed and every call inserts into or
+   deletes from the `SortedDict`. Reports the log-log slope (D-04 caveat).
+
+**Why:** no new dependency, and the scaling slope is the defensible claim;
+absolute Python throughput isn't.
+
+**Rejected:** `pyperf` (more rigorous: process isolation, calibration; a new
+dependency), `pytest-benchmark` (dependency, microbenchmark-oriented), cProfile
+alone (shows where time goes, not how fast).
+
+**Results (2026-11-28, arm64 macOS, Python 3.14.4, dirty tree):**
+
+| Measure | Result |
+| ------- | ------ |
+| Throughput (seed 42, 100k) | ~309k cmds/s (297k-312k) |
+| p50 limit / market / cancel | 3.75 / 3.38 / 0.83 µs |
+| p99 limit / market / cancel | 9.8 / 11.2 / 2.3 µs |
+| Max single call | ~60 µs (probably GC; untested) |
+| Create level, 10 → 100k levels | ~3.4 → ~4.1-4.5 µs |
+| Empty level, 10 → 100k levels | ~1.9 → ~2.4 µs |
+| Log-log slope (3 runs) | 0.02-0.03 |
+
+**Limits:** engine overhead dominates each sweep call, so the sweep doesn't
+isolate `SortedDict` scaling. No process isolation or CPU pinning. Rerun on a
+clean commit before quoting.
+
+**Tests:** `tests/unit/test_bench.py` (percentile maths, smoke runs).
+
+---
+
 ## D-17: Order representation
 
 **Decision:**
@@ -489,10 +594,4 @@ front of the book.
 
 ## Open decisions
 
-- **D-14: Replay log format.** The log needs commands only, rejected ones
-  included, so rejects can be explained after the fact (D-09). It will
-  serialize the typed command and event shapes (D-10, D-12).
-- **D-15: Mutation testing.** Approach and number of injected bugs. The
-  `mutation/` directory is a work in progress.
-- **D-16: Benchmark methodology.** What to measure and on what workload,
-  including the `SortedDict` complexity caveat in D-04.
+None. Open points inside entries: Amend's priority and seq (D-03, D-11).

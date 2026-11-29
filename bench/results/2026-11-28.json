@@ -1,0 +1,80 @@
+{
+  "env": {
+    "commit": "e3364b5",
+    "dirty": true,
+    "python": "3.14.4",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "cpus": 10,
+    "gc_enabled": true
+  },
+  "seed": 42,
+  "n": 100000,
+  "throughput": {
+    "median_cmds_per_s": 308596.3763841994,
+    "min_cmds_per_s": 297364.67957110633,
+    "max_cmds_per_s": 312241.2632287334
+  },
+  "latency": {
+    "Market": {
+      "count": 25205,
+      "p50_ns": 3375,
+      "p99_ns": 11208,
+      "p99.9_ns": 15958,
+      "max_ns": 59125
+    },
+    "Limit": {
+      "count": 49741,
+      "p50_ns": 3750,
+      "p99_ns": 9834,
+      "p99.9_ns": 14125,
+      "max_ns": 48792
+    },
+    "Cancel": {
+      "count": 25054,
+      "p50_ns": 833,
+      "p99_ns": 2333,
+      "p99.9_ns": 3708,
+      "max_ns": 12250
+    },
+    "all": {
+      "count": 100000,
+      "p50_ns": 3333,
+      "p99_ns": 10167,
+      "p99.9_ns": 14125,
+      "max_ns": 59125
+    }
+  },
+  "sweep": {
+    "pairs_per_point": 20000,
+    "points": [
+      {
+        "levels": 10,
+        "add_level_ns": 3375.0,
+        "remove_level_ns": 1917.0
+      },
+      {
+        "levels": 100,
+        "add_level_ns": 3417.0,
+        "remove_level_ns": 2000.0
+      },
+      {
+        "levels": 1000,
+        "add_level_ns": 3750.0,
+        "remove_level_ns": 2292.0
+      },
+      {
+        "levels": 10000,
+        "add_level_ns": 3875.0,
+        "remove_level_ns": 2375.0
+      },
+      {
+        "levels": 100000,
+        "add_level_ns": 4458.0,
+        "remove_level_ns": 2458.0
+      }
+    ],
+    "add_slope": 0.02963593019979172,
+    "remove_slope": 0.029055314964164934
+  }
+}

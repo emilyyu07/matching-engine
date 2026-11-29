@@ -1,4 +1,4 @@
-.PHONY: test fast lint typecheck sim
+.PHONY: test fast lint typecheck sim bench
 
 test:
 	pytest -q -x
@@ -14,3 +14,6 @@ typecheck:
 
 sim:
 	python -m sim.run --seed 42 --n 100000
+
+bench:
+	python -m bench.run
