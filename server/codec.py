@@ -12,6 +12,9 @@ from sim.generator import Cancel, Command, Limit, Market
 from matching_engine.events import Cancelled, Event, Rejected, Rested, Trade
 from matching_engine.types import LevelView, OrderView, Side, Snapshot, StpPolicy
 
+MAX_LEVELS = 20
+MAX_ORDERS_PER_LEVEL = 20
+
 _FIELDS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     # command kind -> (required keys, optional keys)
     "limit": (frozenset({"side", "price", "qty"}), frozenset({"stp_id", "stp_policy"})),
@@ -21,7 +24,11 @@ _FIELDS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
 
 
 class BadRequest(Exception):
-    """The request is not shaped like a command."""
+    """The request is malformed; `index` is the offending command, if any."""
+
+    def __init__(self, message: str, index: int | None = None) -> None:
+        super().__init__(message)
+        self.index = index
 
 
 def _side(value: Any) -> Any:
@@ -103,16 +110,27 @@ def _encode_order(order: OrderView) -> dict[str, Any]:
     }
 
 
-def _encode_level(level: LevelView) -> dict[str, Any]:
+def _encode_level(level: LevelView, max_orders: int) -> dict[str, Any]:
+    shown = level.orders[:max_orders]  # queue front is kept; `total` stays true
     return {
         "price": level.price,
         "total": level.total,
-        "orders": [_encode_order(order) for order in level.orders],
+        "orders": [_encode_order(order) for order in shown],
+        "hidden_orders": len(level.orders) - len(shown),
     }
 
 
-def encode_snapshot(snapshot: Snapshot) -> dict[str, Any]:
+def encode_snapshot(
+    snapshot: Snapshot,
+    max_levels: int = MAX_LEVELS,
+    max_orders: int = MAX_ORDERS_PER_LEVEL,
+) -> dict[str, Any]:
+    """Bound the payload: keep the best levels and queue fronts, count the rest."""
     return {
-        "bids": [_encode_level(level) for level in snapshot.bids],
-        "asks": [_encode_level(level) for level in snapshot.asks],
+        "bids": [_encode_level(lv, max_orders) for lv in snapshot.bids[:max_levels]],
+        "asks": [_encode_level(lv, max_orders) for lv in snapshot.asks[:max_levels]],
+        "hidden_levels": {
+            "bids": max(len(snapshot.bids) - max_levels, 0),
+            "asks": max(len(snapshot.asks) - max_levels, 0),
+        },
     }
