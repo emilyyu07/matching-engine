@@ -1,4 +1,4 @@
-.PHONY: test fast lint typecheck sim bench
+.PHONY: test fast lint typecheck sim bench serve
 
 test:
 	pytest -q -x
@@ -17,3 +17,6 @@ sim:
 
 bench:
 	python -m bench.run
+
+serve:
+	python -m server

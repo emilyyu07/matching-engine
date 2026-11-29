@@ -58,6 +58,7 @@ make lint        # ruff check + format check
 make typecheck   # mypy --strict
 make sim         # seeded run: engine vs reference vs invariants (100k commands)
 make bench       # throughput, latency, level-count scaling
+make serve       # local HTTP API (and the built UI, once web/ exists)
 python -m mutation.run   # inject known bugs, report which the tests miss
 python -m sim.replay logs/<file>   # replay a logged command stream
 ```
@@ -99,4 +100,5 @@ tests/                 unit, stateful, differential and invariant tests
 mutation/              mutation harness
 sim/                   seeded generator, runner and command-log replay
 bench/                 benchmark harness
+server/                stateless JSON API over the engine (stdlib HTTP)
 ```
