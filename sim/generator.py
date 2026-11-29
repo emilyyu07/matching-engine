@@ -58,7 +58,11 @@ def _stp(
         # Half-set pair: must be rejected.
         return rng.choice([(StpId(1), None), (None, StpPolicy.CANCEL_NEWEST)])
     # Wrong type for one field: must be rejected.
-    return rng.choice([(1.0, StpPolicy.CANCEL_NEWEST), (StpId(1), "cancel_newest")])
+    wrong_type: list[tuple[StpId | float | None, StpPolicy | str | None]] = [
+        (1.0, StpPolicy.CANCEL_NEWEST),
+        (StpId(1), "cancel_newest"),
+    ]
+    return rng.choice(wrong_type)
 
 
 def _cancel_target(rng: random.Random, seq: int) -> OrderId | float:

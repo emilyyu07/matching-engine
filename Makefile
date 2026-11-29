@@ -10,7 +10,7 @@ lint:
 	ruff check . && ruff format --check .
 
 typecheck:
-	mypy --strict src reference
+	mypy --strict src reference bench sim
 
 sim:
 	python -m sim.run --seed 42 --n 100000
