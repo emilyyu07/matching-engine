@@ -1,14 +1,16 @@
-"""Wire format: JSON requests to commands.
+"""Wire format: JSON requests to commands, and events/snapshots to JSON.
 
 Wrong *values* pass through raw so the engine rejects them (that is the reject
 demo). Wrong *shapes* raise BadRequest (an HTTP 400, never an engine event).
+Responses use plain dicts; enums appear as their `.value` strings.
 """
 
-from typing import Any
+from typing import Any, assert_never
 
 from sim.generator import Cancel, Command, Limit, Market
 
-from matching_engine.types import Side, StpPolicy
+from matching_engine.events import Cancelled, Event, Rejected, Rested, Trade
+from matching_engine.types import LevelView, OrderView, Side, Snapshot, StpPolicy
 
 _FIELDS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     # command kind -> (required keys, optional keys)
@@ -55,3 +57,62 @@ def decode_command(raw: object) -> Command:
     if kind == "limit":
         return Limit(_side(raw["side"]), raw["price"], raw["qty"], stp_id, stp_policy)
     return Market(_side(raw["side"]), raw["qty"], stp_id, stp_policy)
+
+
+def encode_event(event: Event) -> dict[str, Any]:
+    match event:
+        case Trade():
+            return {
+                "type": "trade",
+                "seq": event.seq,
+                "price": event.price,
+                "qty": event.qty,
+                "resting_order_id": event.resting_order_id,
+                "incoming_order_id": event.incoming_order_id,
+                "aggressor_side": event.aggressor_side.value,
+            }
+        case Rested():
+            return {
+                "type": "rested",
+                "seq": event.seq,
+                "order_id": event.order_id,
+                "side": event.side.value,
+                "price": event.price,
+                "remaining": event.remaining,
+            }
+        case Cancelled():
+            return {
+                "type": "cancelled",
+                "seq": event.seq,
+                "order_id": event.order_id,
+                "remaining": event.remaining,
+                "purpose": event.purpose.value,
+            }
+        case Rejected():
+            return {"type": "rejected", "seq": event.seq, "reason": event.reason.value}
+        case _:
+            assert_never(event)
+
+
+def _encode_order(order: OrderView) -> dict[str, Any]:
+    return {
+        "id": order.id,
+        "remaining": order.remaining,
+        "qty": order.qty,
+        "stp_id": order.stp_id,
+    }
+
+
+def _encode_level(level: LevelView) -> dict[str, Any]:
+    return {
+        "price": level.price,
+        "total": level.total,
+        "orders": [_encode_order(order) for order in level.orders],
+    }
+
+
+def encode_snapshot(snapshot: Snapshot) -> dict[str, Any]:
+    return {
+        "bids": [_encode_level(level) for level in snapshot.bids],
+        "asks": [_encode_level(level) for level in snapshot.asks],
+    }
