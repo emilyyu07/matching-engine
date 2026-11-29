@@ -1,31 +1,95 @@
 :root {
-  color-scheme: light dark;
-  --bg: #f7f8fa;
-  --fg: #1b1f24;
-  --error: #b42318;
-  font-family: system-ui, sans-serif;
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0a0c0f;
+  --surface: #111418;
+  --border: #23282f;
+  --hairline: #1b2026;
+
+  /* Text. --dim is decorative only (3:1); never use it for text that matters. */
+  --fg: #e8eaed;
+  --muted: #8a919c;
+  --dim: #5b626d;
+
+  /* Sides: mint bids, rose asks. Position (asks above, bids below) and labels
+     carry the meaning too, so colour is never the only signal. */
+  --bid: #6fcf9b;
+  --bid-soft: rgb(111 207 155 / 0.13);
+  --bid-strong: rgb(111 207 155 / 0.34);
+  --ask: #e57f84;
+  --ask-soft: rgb(229 127 132 / 0.13);
+  --ask-strong: rgb(229 127 132 / 0.34);
+
+  /* Accent: focus, the active step, trades. Warn: rejects. */
+  --accent: #c9b27c;
+  --warn: #d98b5f;
+
+  --radius-sm: 4px;
+  --radius: 12px;
+
+  --sans: 'Geist Variable', ui-sans-serif, sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, monospace;
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1216;
-    --fg: #e6e9ee;
-    --error: #ff7a70;
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 480px at 75% -8%, rgb(201 178 124 / 0.06), transparent 70%),
+    var(--bg);
   color: var(--fg);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
-main {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Small uppercase tracked label, used for card headers and column heads. */
+.label {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .error {
-  color: var(--error);
+  color: var(--warn);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

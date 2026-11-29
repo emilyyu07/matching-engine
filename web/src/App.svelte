@@ -1,41 +1,151 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { getScenarios, run } from './lib/api'
-  import type { Scenario, Snapshot } from './lib/types'
+  import Card from './lib/Card.svelte'
+  import Ladder from './lib/Ladder.svelte'
+  import { lastTradePrice, outcomeOf } from './lib/ladder'
+  import Narration from './lib/Narration.svelte'
+  import Rail from './lib/Rail.svelte'
+  import Transport from './lib/Transport.svelte'
+  import type { Scenario, Snapshot, Step } from './lib/types'
+
+  const EMPTY: Snapshot = { bids: [], asks: [], hidden_levels: { bids: 0, asks: 0 } }
 
   let scenarios = $state<Scenario[]>([])
-  let book = $state<Snapshot | null>(null)
+  let selected = $state('starting-book')
+  let steps = $state<Step[]>([])
+  let index = $state(0)
   let error = $state<string | null>(null)
 
-  // Placeholder: proves the proxy, the typed client and the server agree.
+  const scenario = $derived(scenarios.find((s) => s.name === selected))
+  const step = $derived(steps[index])
+
+  async function load(name: string) {
+    const target = scenarios.find((s) => s.name === name)
+    if (!target) return
+    try {
+      steps = await run(
+        target.steps.map((s) => s.command),
+        'all',
+      )
+      index = steps.length - 1
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e)
+    }
+  }
+
+  function select(name: string) {
+    selected = name
+    void load(name)
+  }
+
   onMount(async () => {
     try {
       scenarios = await getScenarios()
-      const start = scenarios.find((s) => s.name === 'starting-book')
-      if (start) {
-        const [last] = await run(
-          start.steps.map((s) => s.command),
-          'last',
-        )
-        book = last.snapshot
-      }
+      await load(selected)
     } catch (e) {
       error = e instanceof Error ? e.message : String(e)
     }
   })
 </script>
 
-<main>
-  <h1>Limit order book</h1>
+<div class="page">
+  <header class="brand">
+    <svg class="mark" viewBox="0 0 22 12" aria-hidden="true">
+      <rect x="0" y="1" width="9" height="10" rx="2" fill="var(--bid)" />
+      <rect x="13" y="1" width="9" height="10" rx="2" fill="var(--ask)" />
+    </svg>
+    <h1>Touch</h1>
+    <span class="rule" aria-hidden="true"></span>
+    <span class="label">Order book simulation</span>
+  </header>
+
   {#if error}
     <p class="error">Could not reach the server: {error}</p>
   {:else}
-    <p>{scenarios.length} scenarios loaded.</p>
-    {#if book}
-      <p>
-        Starting book: best bid {book.bids[0]?.price ?? '-'}, best ask
-        {book.asks[0]?.price ?? '-'}.
-      </p>
-    {/if}
+    <div class="grid">
+      <aside class="rail"><Rail {scenarios} {selected} onselect={select} /></aside>
+
+      <div class="center">
+        <Card
+          label="Order book / {scenario?.title ?? ''}"
+          meta={steps.length > 0 ? `Step ${index + 1} / ${steps.length}` : ''}
+        >
+          <Ladder snapshot={step?.snapshot ?? EMPTY} last={lastTradePrice(steps, index)} />
+        </Card>
+        <div class="dock"><Transport {steps} bind:index /></div>
+      </div>
+
+      <aside>
+        {#if step}
+          <Narration
+            caption={scenario?.steps[index]?.caption ?? ''}
+            events={step.events}
+            outcome={outcomeOf(step.events)}
+          />
+        {/if}
+      </aside>
+    </div>
   {/if}
-</main>
+</div>
+
+<style>
+  .page {
+    max-width: 82rem;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 3rem;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .mark {
+    width: 1.375rem;
+    height: 0.75rem;
+  }
+  h1 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+  .rule {
+    width: 1px;
+    height: 0.875rem;
+    background: var(--border);
+  }
+  .grid {
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .center {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .dock {
+    padding: 0.5rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  /* Wide: scenarios | book | narration. Narrower: book, narration, scenarios. */
+  @media (min-width: 1100px) {
+    .grid {
+      grid-template-columns: 14.5rem minmax(0, 1fr) 21rem;
+    }
+  }
+  @media (max-width: 1099px) {
+    .center {
+      order: -1;
+    }
+    .rail {
+      order: 2;
+    }
+  }
+</style>
