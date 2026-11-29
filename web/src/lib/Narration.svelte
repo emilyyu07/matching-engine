@@ -19,7 +19,7 @@
 
 <Card label="Narration">
   {#snippet aside()}
-    <span class="status {outcome}"><span class="dot" aria-hidden="true"></span>{NAME[outcome]}</span>
+    <span class="status {outcome}"><span class="status-pip" aria-hidden="true"></span>{NAME[outcome]}</span>
   {/snippet}
 
   <p class="caption">{caption}</p>
@@ -40,7 +40,7 @@
     align-items: center;
     gap: 0.5rem;
   }
-  .dot {
+  .status-pip {
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;

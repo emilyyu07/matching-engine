@@ -37,7 +37,7 @@
     grid-template-columns: var(--cols);
     align-items: center;
     gap: 1rem;
-    padding: 0.2rem 0;
+    height: var(--row-h);
     --side: var(--bid);
     --side-soft: var(--bid-soft);
     --side-strong: var(--bid-strong);

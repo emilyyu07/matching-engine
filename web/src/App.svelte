@@ -5,7 +5,7 @@
   import Ladder from './lib/Ladder.svelte'
   import { lastTradePrice, outcomeOf } from './lib/ladder'
   import Narration from './lib/Narration.svelte'
-  import Rail from './lib/Rail.svelte'
+  import ScenarioSwitcher from './lib/ScenarioSwitcher.svelte'
   import Transport from './lib/Transport.svelte'
   import type { Scenario, Snapshot, Step } from './lib/types'
 
@@ -64,7 +64,7 @@
     <p class="error">Could not reach the server: {error}</p>
   {:else}
     <div class="grid">
-      <aside class="rail"><Rail {scenarios} {selected} onselect={select} /></aside>
+      <aside class="rail"><ScenarioSwitcher {scenarios} {selected} onselect={select} /></aside>
 
       <div class="center">
         <Card

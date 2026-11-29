@@ -12,9 +12,10 @@ export function withCumulative(levels: LevelView[]): Row[] {
   })
 }
 
-/** The deeper side's cumulative total, so both sides share one bar scale. */
-export function maxCumulative(snapshot: Snapshot): number {
-  const depth = (levels: LevelView[]) => levels.reduce((sum, l) => sum + l.total, 0)
+/** The deeper side's cumulative total over the first `limit` levels (the ones drawn). */
+export function maxCumulative(snapshot: Snapshot, limit = Infinity): number {
+  const depth = (levels: LevelView[]) =>
+    levels.slice(0, limit).reduce((sum, l) => sum + l.total, 0)
   return Math.max(depth(snapshot.bids), depth(snapshot.asks))
 }
 
@@ -29,15 +30,34 @@ export function spread(snapshot: Snapshot): number | null {
   return bid === undefined || ask === undefined ? null : ask - bid
 }
 
-/** Asks arrive best-first; the ladder draws the best ask nearest the touch. */
-export function asksForDisplay<T>(asks: T[]): T[] {
-  return [...asks].reverse()
+/** Levels drawn per side. Fixed, so the touch never moves as the book changes. */
+export const SLOTS = 4
+
+/** Asks best-first in, exactly `n` rows out: best nearest the touch, blanks on top. */
+export function askSlots<T>(rows: T[], n: number): (T | null)[] {
+  const shown = rows.slice(0, n).reverse()
+  return [...Array<null>(n - shown.length).fill(null), ...shown]
 }
 
-/** The widest level by original order sizes: the scale shared by every queue strip. */
-export function maxLevelExtent(snapshot: Snapshot): number {
+/** Bids best-first in, exactly `n` rows out: best nearest the touch, blanks below. */
+export function bidSlots<T>(rows: T[], n: number): (T | null)[] {
+  const shown = rows.slice(0, n)
+  return [...shown, ...Array<null>(n - shown.length).fill(null)]
+}
+
+/** Levels not drawn: past the slots, plus those the server already dropped. */
+export function overflow(count: number, hidden: number, n: number): number {
+  return Math.max(0, count - n) + hidden
+}
+
+/** The widest drawn level by original order sizes: the scale shared by every queue strip. */
+export function maxLevelExtent(snapshot: Snapshot, limit = Infinity): number {
   const extent = (level: LevelView) => level.orders.reduce((sum, o) => sum + o.qty, 0)
-  return Math.max(0, ...snapshot.bids.map(extent), ...snapshot.asks.map(extent))
+  return Math.max(
+    0,
+    ...snapshot.bids.slice(0, limit).map(extent),
+    ...snapshot.asks.slice(0, limit).map(extent),
+  )
 }
 
 /**

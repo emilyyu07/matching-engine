@@ -1,15 +1,29 @@
 <script lang="ts">
-  import { asksForDisplay, maxCumulative, maxLevelExtent, spread, withCumulative } from './ladder'
+  import {
+    askSlots,
+    bidSlots,
+    maxCumulative,
+    maxLevelExtent,
+    overflow,
+    SLOTS,
+    spread,
+    withCumulative,
+  } from './ladder'
   import LevelRow from './LevelRow.svelte'
   import Touch from './Touch.svelte'
   import type { Snapshot } from './types'
 
   let { snapshot, last = null }: { snapshot: Snapshot; last?: number | null } = $props()
 
-  const max = $derived(maxCumulative(snapshot))
-  const maxLevel = $derived(maxLevelExtent(snapshot))
-  const asks = $derived(asksForDisplay(withCumulative(snapshot.asks)))
-  const bids = $derived(withCumulative(snapshot.bids))
+  // Both scales cover only the levels actually drawn.
+  const max = $derived(maxCumulative(snapshot, SLOTS))
+  const maxLevel = $derived(maxLevelExtent(snapshot, SLOTS))
+
+  // Exactly SLOTS rows per side: the touch sits in the same place for every book.
+  const asks = $derived(askSlots(withCumulative(snapshot.asks), SLOTS))
+  const bids = $derived(bidSlots(withCumulative(snapshot.bids), SLOTS))
+  const moreAsks = $derived(overflow(snapshot.asks.length, snapshot.hidden_levels.asks, SLOTS))
+  const moreBids = $derived(overflow(snapshot.bids.length, snapshot.hidden_levels.bids, SLOTS))
   const empty = $derived(snapshot.bids.length === 0 && snapshot.asks.length === 0)
 </script>
 
@@ -20,11 +34,13 @@
     <span class="depth" role="columnheader"><span>Size</span><span>Total</span></span>
   </div>
 
-  {#if snapshot.hidden_levels.asks > 0}
-    <p class="hidden">+{snapshot.hidden_levels.asks} more ask levels</p>
-  {/if}
-  {#each asks as { level, cumulative } (level.price)}
-    <LevelRow {level} {cumulative} side="ask" {max} {maxLevel} />
+  <p class="more">{moreAsks > 0 ? `+${moreAsks} more ask levels` : ''}</p>
+  {#each asks as slot, i (slot ? slot.level.price : `blank-ask-${i}`)}
+    {#if slot}
+      <LevelRow level={slot.level} cumulative={slot.cumulative} side="ask" {max} {maxLevel} />
+    {:else}
+      <div class="blank" aria-hidden="true"></div>
+    {/if}
   {/each}
 
   <Touch
@@ -34,28 +50,28 @@
     {last}
   />
 
-  {#each bids as { level, cumulative } (level.price)}
-    <LevelRow {level} {cumulative} side="bid" {max} {maxLevel} />
+  {#each bids as slot, i (slot ? slot.level.price : `blank-bid-${i}`)}
+    {#if slot}
+      <LevelRow level={slot.level} cumulative={slot.cumulative} side="bid" {max} {maxLevel} />
+    {:else}
+      <div class="blank" aria-hidden="true"></div>
+    {/if}
   {/each}
-  {#if snapshot.hidden_levels.bids > 0}
-    <p class="hidden">+{snapshot.hidden_levels.bids} more bid levels</p>
-  {/if}
-  {#if empty}
-    <p class="hidden">The book is empty</p>
-  {/if}
+  <p class="more">
+    {empty ? 'The book is empty' : moreBids > 0 ? `+${moreBids} more bid levels` : ''}
+  </p>
 </div>
 
 <style>
   .ladder {
     --cols: 3.5rem minmax(8rem, 1fr) 10rem;
-    /* Room for ~5 levels: the book's height must not jump as you scrub. */
-    min-height: 21rem;
+    --row-h: 2.15rem;
   }
   .head {
     display: grid;
     grid-template-columns: var(--cols);
     gap: 1rem;
-    padding-bottom: 0.5rem;
+    padding-bottom: 0.25rem;
   }
   .price {
     text-align: right;
@@ -68,10 +84,16 @@
   .depth span {
     padding: 0 0.5rem;
   }
-  .hidden {
-    margin: 0.25rem 0;
+  .blank {
+    height: var(--row-h);
+  }
+  /* A fixed-height line, so "+N more" appearing never moves anything. */
+  .more {
+    height: 1.25rem;
+    margin: 0;
     color: var(--muted);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
     text-align: center;
   }
 </style>

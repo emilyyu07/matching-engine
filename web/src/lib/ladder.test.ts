@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
-  asksForDisplay,
+  askSlots,
   barFraction,
+  bidSlots,
   describeEvent,
   lastTradePrice,
   maxCumulative,
   outcomeOf,
+  overflow,
   maxLevelExtent,
   segmentWidths,
   spread,
@@ -62,6 +64,19 @@ const step = (index: number, events: BookEvent[]): Step => ({
   snapshot: book([], []),
 })
 
+const partial = (id: number, remaining: number, qty: number): OrderView => ({
+  id,
+  remaining,
+  qty,
+  stp_id: null,
+})
+const withOrders = (price: number, orders: OrderView[]): LevelView => ({
+  price,
+  total: orders.reduce((sum, o) => sum + o.remaining, 0),
+  orders,
+  hidden_orders: 0,
+})
+
 describe('withCumulative', () => {
   it('runs a total outward from the best level', () => {
     const rows = withCumulative([level(101, 5), level(102, 4), level(103, 6)])
@@ -102,25 +117,49 @@ describe('spread', () => {
   })
 })
 
-describe('asksForDisplay', () => {
-  it('puts the best ask last, next to the touch, without mutating', () => {
-    const asks = [level(101, 1), level(102, 1), level(103, 1)]
-    expect(asksForDisplay(asks).map((l) => l.price)).toEqual([103, 102, 101])
-    expect(asks.map((l) => l.price)).toEqual([101, 102, 103])
+describe('askSlots', () => {
+  it('shows the best ask last, nearest the touch, padding blanks on top', () => {
+    expect(askSlots(['a', 'b', 'c'], 4)).toEqual([null, 'c', 'b', 'a'])
+  })
+  it('keeps only the best n when there are more levels than slots', () => {
+    expect(askSlots(['a', 'b', 'c'], 2)).toEqual(['b', 'a'])
+  })
+  it('is all blanks for an empty side', () => {
+    expect(askSlots([], 3)).toEqual([null, null, null])
   })
 })
 
-const partial = (id: number, remaining: number, qty: number): OrderView => ({
-  id,
-  remaining,
-  qty,
-  stp_id: null,
+describe('bidSlots', () => {
+  it('shows the best bid first, nearest the touch, padding blanks below', () => {
+    expect(bidSlots(['a', 'b'], 4)).toEqual(['a', 'b', null, null])
+  })
+  it('keeps only the best n when there are more levels than slots', () => {
+    expect(bidSlots(['a', 'b', 'c'], 2)).toEqual(['a', 'b'])
+  })
 })
-const withOrders = (price: number, orders: OrderView[]): LevelView => ({
-  price,
-  total: orders.reduce((sum, o) => sum + o.remaining, 0),
-  orders,
-  hidden_orders: 0,
+
+describe('overflow', () => {
+  it('counts levels past the slots plus those the server already dropped', () => {
+    expect(overflow(6, 3, 4)).toBe(5)
+  })
+  it('is 0 when everything fits', () => {
+    expect(overflow(3, 0, 4)).toBe(0)
+  })
+})
+
+describe('scales cover only the levels actually drawn', () => {
+  const deep = book(
+    [],
+    [withOrders(101, [partial(1, 2, 2)]), withOrders(102, [partial(2, 9, 9)])],
+  )
+  it('maxCumulative ignores levels beyond the limit', () => {
+    expect(maxCumulative(deep)).toBe(11)
+    expect(maxCumulative(deep, 1)).toBe(2)
+  })
+  it('maxLevelExtent ignores levels beyond the limit', () => {
+    expect(maxLevelExtent(deep)).toBe(9)
+    expect(maxLevelExtent(deep, 1)).toBe(2)
+  })
 })
 
 describe('maxLevelExtent', () => {
