@@ -73,7 +73,7 @@ class Divergence:
     reason: str
 
 
-def _apply(engine: Any, cmd: Command) -> list[Event]:
+def apply(engine: Any, cmd: Command) -> list[Event]:
     # `engine` is Any: invalid types are deliberate (SPEC rejects, never raises).
     match cmd:
         case Limit(side, price, qty, stp_id, stp_policy):
@@ -109,7 +109,7 @@ def check(commands: list[Command]) -> Divergence | None:
     engine, reference, checker = Engine(), NaiveEngine(), InvariantChecker()
     for step, cmd in enumerate(commands):
         try:
-            got, want = _apply(engine, cmd), _apply(reference, cmd)
+            got, want = apply(engine, cmd), apply(reference, cmd)
             if got != want:
                 return Divergence(step, cmd, f"events differ: {got} != {want}")
             for side in Side:
