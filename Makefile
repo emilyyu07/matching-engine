@@ -1,4 +1,4 @@
-.PHONY: test fast lint typecheck sim bench serve
+.PHONY: test fast lint typecheck sim bench serve web-install web-dev web-check web-build demo
 
 test:
 	pytest -q -x
@@ -19,4 +19,19 @@ bench:
 	python -m bench.run
 
 serve:
+	python -m server
+
+web-install:
+	cd web && npm install
+
+web-dev:  # run `make serve` in another terminal; Vite proxies /api to it
+	cd web && npm run dev
+
+web-check:
+	cd web && npm run check
+
+web-build:
+	cd web && npm run build
+
+demo: web-build
 	python -m server

@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f7f8fa;
+  --fg: #1b1f24;
+  --error: #b42318;
+  font-family: system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1216;
+    --fg: #e6e9ee;
+    --error: #ff7a70;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.error {
+  color: var(--error);
+}
