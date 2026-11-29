@@ -55,6 +55,10 @@ make test        # pytest
 make fast        # skip slow tests
 make lint        # ruff check + format check
 make typecheck   # mypy --strict
+make sim         # seeded run: engine vs reference vs invariants (100k commands)
+make bench       # throughput, latency, level-count scaling
+python -m mutation.run   # inject known bugs, report which the tests miss
+python -m sim.replay logs/<file>   # replay a logged command stream
 ```
 
 - **Unit tests** for the book, order index, sequencer, events, types and matching.
@@ -63,8 +67,27 @@ make typecheck   # mypy --strict
   self-trade prevention and an uncrossed book.
 - **Differential tests** compare events and book depth against an independent
   reference engine (`reference/`) on random command streams, including invalid inputs.
-- **Mutation harness** (`mutation/`) injects known bugs and reports which
-  ones the test suite fails to catch.
+- **Seeded runs** (`sim/`) feed generated commands, valid and invalid, to the
+  engine, the reference and an invariant checker in lockstep. A divergence
+  writes a JSONL command log that `sim.replay` re-runs.
+- **Mutation harness** (`mutation/`) injects 20 hand-written bugs and reports
+  which test layers catch them. All 20 are currently caught.
+
+## Performance
+
+Single-threaded CPython 3.14 on an arm64 laptop, seed 42, 100k commands
+(`make bench`; methodology and limits in D-16):
+
+| Measure | Result |
+|---|---|
+| Throughput | ~309k commands/s |
+| p50 latency: limit / market / cancel | 3.7 / 3.3 / 0.8 µs |
+| p99 latency: limit / market / cancel | 9.7 / 11.0 / 2.3 µs |
+| Cost to create or empty a price level, 10 to 100k levels | ~1.2x (log-log slope 0.02-0.03) |
+
+Level cost stays nearly flat as the book grows, so `SortedDict`'s documented
+O(√n) internals don't matter at these sizes (D-04). Absolute numbers are
+machine-specific; the scaling behavior is the claim.
 
 ## Layout
 
@@ -73,5 +96,6 @@ src/matching_engine/   engine, book, order index, events, types, sequencer
 reference/             naive reference engine
 tests/                 unit, stateful, differential and invariant tests
 mutation/              mutation harness
-sim/                   seeded command generator
+sim/                   seeded generator, runner and command-log replay
+bench/                 benchmark harness
 ```

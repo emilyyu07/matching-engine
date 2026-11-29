@@ -112,9 +112,10 @@ insert/delete of levels without hand-written tree code.
 **Caveat:** `sortedcontainers` documents insert/delete as roughly O(√n)
 internally (a list of sorted sublists), not O(log n).
 
-**Measured (default workload, seed 42, n=100k):** ~283k cmds/s; `SortedDict`
-ops ≈ 16% of profiled time; book holds ≤ ~11 levels per side. Not a bottleneck
-at that size.
+**Measured (default workload, seed 42, n=100k):** `SortedDict` ops ≈ 16% of
+cProfile time (profiling inflates call overhead, so an upper bound); the book
+holds ≤ ~11 levels per side, so this alone says nothing about scaling.
+Throughput is in D-16.
 
 **Scaling (D-16 sweep):** from 10 to 100k levels, creating or emptying a level
 costs ~1.25x more (log-log slope 0.02-0.03; √n would be 0.5). The caveat doesn't
@@ -507,21 +508,25 @@ absolute Python throughput isn't.
 dependency), `pytest-benchmark` (dependency, microbenchmark-oriented), cProfile
 alone (shows where time goes, not how fast).
 
-**Results (2026-11-28, arm64 macOS, Python 3.14.4, dirty tree):**
+**Results (2026-11-28, arm64 macOS, Python 3.14.4, clean tree at `b9abfbe`):**
 
 | Measure | Result |
 | ------- | ------ |
-| Throughput (seed 42, 100k) | ~309k cmds/s (297k-312k) |
-| p50 limit / market / cancel | 3.75 / 3.38 / 0.83 µs |
-| p99 limit / market / cancel | 9.8 / 11.2 / 2.3 µs |
-| Max single call | ~60 µs (probably GC; untested) |
-| Create level, 10 → 100k levels | ~3.4 → ~4.1-4.5 µs |
-| Empty level, 10 → 100k levels | ~1.9 → ~2.4 µs |
-| Log-log slope (3 runs) | 0.02-0.03 |
+| Throughput (seed 42, 100k) | ~309k cmds/s (307k-311k) |
+| p50 limit / market / cancel | 3.71 / 3.29 / 0.83 µs |
+| p99 limit / market / cancel | 9.7 / 11.0 / 2.3 µs |
+| Max single call | ~53 µs (probably GC; untested) |
+| Create level, 10 → 100k levels | ~3.4 → ~4.2 µs |
+| Empty level, 10 → 100k levels | ~2.0 → ~2.4 µs |
+| Log-log slope | 0.02-0.03 |
+
+A standalone check of raw `SortedDict` (random insert plus delete, no engine)
+agrees: ~1.7 µs per pair at 10 keys, ~2.1 µs at 100k, ~2.6 µs at 1M. This was
+a one-off script, not part of the harness.
 
 **Limits:** engine overhead dominates each sweep call, so the sweep doesn't
-isolate `SortedDict` scaling. No process isolation or CPU pinning. Rerun on a
-clean commit before quoting.
+isolate `SortedDict` scaling. No process isolation or CPU pinning. Results vary
+a few percent between runs; quote ranges, not single digits.
 
 **Tests:** `tests/unit/test_bench.py` (percentile maths, smoke runs).
 
