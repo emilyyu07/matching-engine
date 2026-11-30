@@ -13,7 +13,17 @@
   import Touch from './Touch.svelte'
   import type { Snapshot } from './types'
 
-  let { snapshot, last = null }: { snapshot: Snapshot; last?: number | null } = $props()
+  let {
+    snapshot,
+    last = null,
+    selected = null,
+    onselect = () => {},
+  }: {
+    snapshot: Snapshot
+    last?: number | null
+    selected?: number | null
+    onselect?: (id: number) => void
+  } = $props()
 
   // Both scales cover only the levels actually drawn.
   const max = $derived(maxCumulative(snapshot, SLOTS))
@@ -37,7 +47,15 @@
   <p class="more">{moreAsks > 0 ? `+${moreAsks} more ask levels` : ''}</p>
   {#each asks as slot, i (slot ? slot.level.price : `blank-ask-${i}`)}
     {#if slot}
-      <LevelRow level={slot.level} cumulative={slot.cumulative} side="ask" {max} {maxLevel} />
+      <LevelRow
+        level={slot.level}
+        cumulative={slot.cumulative}
+        side="ask"
+        {max}
+        {maxLevel}
+        {selected}
+        {onselect}
+      />
     {:else}
       <div class="blank" aria-hidden="true"></div>
     {/if}
@@ -52,7 +70,15 @@
 
   {#each bids as slot, i (slot ? slot.level.price : `blank-bid-${i}`)}
     {#if slot}
-      <LevelRow level={slot.level} cumulative={slot.cumulative} side="bid" {max} {maxLevel} />
+      <LevelRow
+        level={slot.level}
+        cumulative={slot.cumulative}
+        side="bid"
+        {max}
+        {maxLevel}
+        {selected}
+        {onselect}
+      />
     {:else}
       <div class="blank" aria-hidden="true"></div>
     {/if}

@@ -3,6 +3,8 @@
   import { getScenarios, run } from './lib/api'
   import Card from './lib/Card.svelte'
   import HintBar from './lib/HintBar.svelte'
+  import { findOrder } from './lib/inspect'
+  import Inspector from './lib/Inspector.svelte'
   import Ladder from './lib/Ladder.svelte'
   import { outcomeOf } from './lib/ladder'
   import { marketStats, tapeRows } from './lib/market'
@@ -29,12 +31,18 @@
   let sandbox = $state(false)
   let busy = $state(false)
   let submitError = $state<string | null>(null)
+  let selectedId = $state<number | null>(null) // the order open in the inspector
   let flashOn = $state(true) // tick flashes are on unless you turned them off
 
   const scenario = $derived(scenarios.find((s) => s.name === selected))
   const step = $derived(steps[index])
   const stats = $derived(marketStats(steps, index))
   const tape = $derived(tapeRows(steps, index))
+  // Follows the order through time: it vanishes when filled or cancelled, and
+  // comes back if you scrub to a step where it rests.
+  const inspected = $derived(
+    selectedId !== null && step ? findOrder(step.snapshot, selectedId) : null,
+  )
 
   async function load(name: string) {
     const target = scenarios.find((s) => s.name === name)
@@ -48,6 +56,7 @@
       index = steps.length - 1
       sandbox = false
       submitError = null
+      selectedId = null
     } catch (e) {
       error = e instanceof Error ? e.message : String(e)
     }
@@ -74,6 +83,15 @@
     } finally {
       busy = false
     }
+  }
+
+  function toggleOrder(id: number) {
+    selectedId = selectedId === id ? null : id
+  }
+
+  async function cancel(id: number) {
+    await submit({ type: 'cancel', order_id: id })
+    if (submitError === null) selectedId = null
   }
 
   function select(name: string) {
@@ -137,7 +155,12 @@
             label="Order book / {sandbox ? 'Sandbox' : (scenario?.title ?? '')}"
             meta={steps.length > 0 ? `Step ${index + 1} / ${steps.length}` : ''}
           >
-            <Ladder snapshot={step?.snapshot ?? EMPTY} last={stats.last} />
+            <Ladder
+              snapshot={step?.snapshot ?? EMPTY}
+              last={stats.last}
+              selected={selectedId}
+              onselect={toggleOrder}
+            />
           </Card>
           <div class="dock"><Transport {steps} bind:index /></div>
         </section>
@@ -149,6 +172,9 @@
               events={step.events}
               outcome={outcomeOf(step.events)}
             />
+          {/if}
+          {#if inspected}
+            <Inspector found={inspected} {busy} oncancel={cancel} />
           {/if}
           <Tape rows={tape} total={stats.trades} current={stats.seq} />
         </section>

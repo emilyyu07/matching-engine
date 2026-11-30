@@ -10,19 +10,29 @@
     side,
     max,
     maxLevel,
+    selected = null,
+    onselect = () => {},
   }: {
     level: LevelView
     cumulative: number
     side: 'bid' | 'ask'
     max: number
     maxLevel: number
+    selected?: number | null
+    onselect?: (id: number) => void
   } = $props()
 </script>
 
 <div class="row {side}" role="row">
   <span class="price" role="cell">{level.price}</span>
   <span class="queue" role="cell">
-    <QueueStrip orders={level.orders} hidden={level.hidden_orders} max={maxLevel} />
+    <QueueStrip
+      orders={level.orders}
+      hidden={level.hidden_orders}
+      max={maxLevel}
+      {selected}
+      {onselect}
+    />
   </span>
   <span class="depth" role="cell">
     <span class="bar" aria-hidden="true" style:width="{barFraction(cumulative, max) * 100}%"

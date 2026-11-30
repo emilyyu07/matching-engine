@@ -2,29 +2,43 @@
   import { segmentWidths } from './ladder'
   import type { OrderView } from './types'
 
-  let { orders, hidden = 0, max }: { orders: OrderView[]; hidden?: number; max: number } = $props()
+  let {
+    orders,
+    hidden = 0,
+    max,
+    selected = null,
+    onselect = () => {},
+  }: {
+    orders: OrderView[]
+    hidden?: number
+    max: number
+    selected?: number | null
+    onselect?: (id: number) => void
+  } = $props()
 
   const widths = $derived(segmentWidths(orders, max))
   const describe = (o: OrderView) =>
     `Order ${o.id}: ${o.remaining} of ${o.qty} remaining` +
     (o.remaining < o.qty ? ` (${o.qty - o.remaining} filled)` : '') +
-    (o.stp_id !== null ? `, STP group ${o.stp_id}` : '')
-  const summary = $derived(
-    `Queue, front first. ${orders.map(describe).join('. ')}.` +
-      (hidden > 0 ? ` ${hidden} more not shown.` : ''),
-  )
+    (o.stp_id !== null ? `, self-trade prevention group ${o.stp_id}` : '')
 </script>
 
 <!-- One slot per order, as wide as the order originally was, on a scale shared by
      every level. The coloured part is what is still resting; a dashed outline
-     marks what has been filled. The front segment is brighter: it trades first. -->
-<div class="queue" role="img" aria-label={summary}>
+     marks what has been filled. The front segment is brighter: it trades first.
+     Click a slot to inspect that order. -->
+<div class="queue" role="group" aria-label="Queue, front first">
   {#each orders as order, i (order.id)}
-    <span
+    <button
+      type="button"
       class="slot"
       class:ghost={widths[i].filled < 1}
+      class:selected={selected === order.id}
       style:flex="0 1 {widths[i].slot * 100}%"
+      aria-label={describe(order)}
+      aria-pressed={selected === order.id}
       title={describe(order)}
+      onclick={() => onselect(order.id)}
     >
       <span
         class="seg"
@@ -34,7 +48,7 @@
       >
         <span class="id">#{order.id}</span>
       </span>
-    </span>
+    </button>
   {/each}
   {#if hidden > 0}<span class="more">+{hidden}</span>{/if}
 </div>
@@ -50,7 +64,17 @@
     display: flex;
     min-width: 6px;
     height: 1rem;
+    padding: 0;
     border-radius: var(--radius-sm);
+    text-align: left;
+    cursor: pointer;
+  }
+  .slot:hover .seg {
+    filter: brightness(1.35);
+  }
+  .slot.selected {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 1px;
   }
   /* The filled part is drawn as an outline of the order's original size. */
   .slot.ghost {
