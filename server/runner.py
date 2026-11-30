@@ -7,7 +7,7 @@ deterministic function of its ordered commands).
 
 from typing import Any
 
-from sim.replay import apply
+from sim.dispatch import apply
 
 from matching_engine.engine import Engine
 from server.codec import BadRequest, decode_command, encode_event, encode_snapshot

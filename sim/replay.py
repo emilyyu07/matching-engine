@@ -9,7 +9,7 @@ import sys
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from reference.naive_engine import NaiveEngine
 from tests.invariants.checker import InvariantChecker
@@ -17,6 +17,7 @@ from tests.invariants.checker import InvariantChecker
 from matching_engine.engine import Engine
 from matching_engine.events import Event
 from matching_engine.types import Side, StpPolicy
+from sim.dispatch import apply
 from sim.generator import Cancel, Command, Limit, Market
 
 FORMAT = 1
@@ -71,27 +72,6 @@ class Divergence:
     step: int
     command: Command
     reason: str
-
-
-def apply(engine: Any, cmd: Command) -> list[Event]:
-    # `engine` is Any: invalid types are deliberate (SPEC rejects, never raises).
-    match cmd:
-        case Limit(side, price, qty, stp_id, stp_policy):
-            return cast(
-                "list[Event]",
-                engine.submit_limit_order(
-                    side, price, qty, stp_id=stp_id, stp_policy=stp_policy
-                ),
-            )
-        case Market(side, qty, stp_id, stp_policy):
-            return cast(
-                "list[Event]",
-                engine.submit_market_order(
-                    side, qty, stp_id=stp_id, stp_policy=stp_policy
-                ),
-            )
-        case Cancel(order_id):
-            return cast("list[Event]", engine.cancel(order_id))
 
 
 def _observe(checker: InvariantChecker, cmd: Command, events: list[Event]) -> None:

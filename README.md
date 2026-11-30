@@ -108,8 +108,9 @@ path unchanged (`/api/run`), which is what `server.app.route()` expects.
 make vercel-dev   # both services behind http://localhost:3000, as in production
 ```
 
-The `api` service imports `sim/`, `reference/` and `tests/invariants/` at load time
-(through `sim.replay`), so those directories must stay in the deployed bundle.
+The `api` service needs only `src/`, `server/` and `sim/` (the command types and
+`sim.dispatch`). It does not import `reference/` or `tests/`, so a bundle can omit
+them; a test fails if that ever changes.
 
 ## Layout
 
