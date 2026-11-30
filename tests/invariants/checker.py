@@ -91,7 +91,9 @@ class InvariantChecker:
         )
         if self_match:
             # (c) Only Cancel Newest stops; Cancel Oldest removes the front.
-            assert stp_policy is StpPolicy.CANCEL_NEWEST, "STP should have continued"
+            assert stp_policy is StpPolicy.CANCEL_NEWEST, (
+                "self-trade prevention should have continued"
+            )
             assert isinstance(final, Cancelled)
             assert final.purpose is CancelPurpose.SELF_TRADE_PREVENTED
             return

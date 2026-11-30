@@ -139,12 +139,12 @@ SCENARIOS: tuple[Scenario, ...] = (
     Scenario(
         "stp-cancel-newest",
         "Self-trade prevention: cancel newest",
-        "Orders in the same STP group never trade. Cancel newest stops the "
-        "incoming order and leaves the resting one alone.",
+        "Orders in the same self-trade prevention group never trade. Cancel "
+        "newest stops the incoming order and leaves the resting one alone.",
         (
             Step(
                 _limit("sell", 100, 5, stp_id=1, stp_policy="cancel_newest"),
-                "Sell 5 @ 100 in STP group 1.",
+                "Sell 5 @ 100 in self-trade prevention group 1.",
             ),
             Step(
                 _limit("buy", 100, 3, stp_id=1, stp_policy="cancel_newest"),
@@ -161,7 +161,7 @@ SCENARIOS: tuple[Scenario, ...] = (
         (
             Step(
                 _limit("sell", 100, 5, stp_id=1, stp_policy="cancel_oldest"),
-                "Sell 5 @ 100 in STP group 1.",
+                "Sell 5 @ 100 in self-trade prevention group 1.",
             ),
             Step(_limit("sell", 101, 2), "Sell 2 @ 101, no group."),
             Step(
@@ -190,7 +190,8 @@ SCENARIOS: tuple[Scenario, ...] = (
             Step(_cancel(99), "Cancelling an order that isn't resting is rejected."),
             Step(
                 {**_limit("buy", 100, 1), "stp_id": 1},
-                "An STP group without a policy is rejected: stp_fields_mismatch.",
+                "A self-trade prevention group without a policy is rejected: "
+                "stp_fields_mismatch.",
             ),
             Step(
                 _limit("sell", 100, 1),

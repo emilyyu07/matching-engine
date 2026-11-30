@@ -97,7 +97,7 @@ describe('narrate', () => {
       purpose: 'self_trade_prevented',
     }
     expect(narrate(cmd, [stp, trade(101, 2, 2, 3), rested(3, 101, 1)])).toBe(
-      'Buy 3 @ 101 (STP group 1). Self-trade prevention cancelled order #1 (5 left). Traded 2 @ 101. Rested 1 @ 101.',
+      'Buy 3 @ 101 (self-trade prevention group 1). Self-trade prevention cancelled order #1 (5 left). Traded 2 @ 101. Rested 1 @ 101.',
     )
   })
 })

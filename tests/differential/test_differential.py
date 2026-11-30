@@ -195,7 +195,8 @@ def test_command_mix_exercises_matching() -> None:
             )
 
     run()
-    # Far below typical (~80% trade, ~50% STP, ~80% cancel): catches a collapse.
+    # Far below typical (~80% trade, ~50% self-trade prevention, ~80% cancel):
+    # catches a collapse.
     assert seen["trade"] / seen["examples"] >= 0.15
     assert seen["SELF_TRADE_PREVENTED"] / seen["examples"] >= 0.04
     assert seen["REQUESTED"] / seen["examples"] >= 0.30

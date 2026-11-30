@@ -11,7 +11,7 @@ export const INVALID_ORDERS: { label: string; command: CommandRequest }[] = [
   { label: 'Quantity true', command: { type: 'limit', side: 'buy', price: 100, qty: true } },
   { label: 'Side “hold”', command: { type: 'limit', side: 'hold', price: 100, qty: 1 } },
   {
-    label: 'STP group without a policy',
+    label: 'Self-trade prevention group without a policy',
     command: { type: 'limit', side: 'buy', price: 100, qty: 1, stp_id: 1 },
   },
   { label: 'Cancel an order that isn’t resting', command: { type: 'cancel', order_id: 9999 } },

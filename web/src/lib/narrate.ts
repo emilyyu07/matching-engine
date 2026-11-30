@@ -7,7 +7,7 @@ const sideWord = (side: unknown): string =>
 
 function describeCommand(command: CommandRequest): string {
   if (command.type === 'cancel') return `Cancel order #${show(command.order_id)}`
-  const group = command.stp_id !== undefined ? ` (STP group ${show(command.stp_id)})` : ''
+  const group = command.stp_id !== undefined ? ` (self-trade prevention group ${show(command.stp_id)})` : ''
   if (command.type === 'market') {
     const side = command.side === 'buy' || command.side === 'sell' ? command.side : sideWord(command.side)
     return `Market ${side} ${show(command.qty)}${group}`

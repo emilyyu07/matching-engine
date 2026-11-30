@@ -104,7 +104,10 @@ class NaiveEngine:
         stp_id: StpId | None,
         stp_policy: StpPolicy | None,
     ) -> tuple[list[Event], int, bool]:
-        """Match against the opposite side: (events, remaining, stopped by STP)."""
+        """Match against the opposite side.
+
+        Returns (events, remaining, stopped by self-trade prevention).
+        """
         opposite = Side.SELL if side is Side.BUY else Side.BUY
         events: list[Event] = []
         remaining = qty
@@ -156,7 +159,8 @@ class NaiveEngine:
         stp_policy: StpPolicy | None = None,
     ) -> list[Event]:
         seq = self._next_seq()
-        # SPEC: check side -> price -> quantity -> STP; report the first failure.
+        # SPEC: check side -> price -> quantity -> self-trade prevention; report
+        # the first failure.
         error = (
             _side_error(side)
             or _number_error(
@@ -207,7 +211,7 @@ class NaiveEngine:
         stp_policy: StpPolicy | None = None,
     ) -> list[Event]:
         seq = self._next_seq()
-        # SPEC: no price to check; side -> quantity -> STP.
+        # SPEC: no price to check; side -> quantity -> self-trade prevention.
         error = (
             _side_error(side)
             or _number_error(
@@ -222,7 +226,8 @@ class NaiveEngine:
         )
         if remaining > 0:
             # SPEC: a market order never rests; the remainder is cancelled, and the
-            # purpose says whether STP or lack of liquidity stopped it.
+            # purpose says whether self-trade prevention or lack of liquidity
+            # stopped it.
             events.append(
                 Cancelled(
                     order_id=OrderId(seq),

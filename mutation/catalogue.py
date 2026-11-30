@@ -111,14 +111,14 @@ MUTANTS: tuple[Mutant, ...] = (
         _ENGINE,
         "if order.stp_policy is StpPolicy.CANCEL_NEWEST:",
         "if order.stp_policy is StpPolicy.CANCEL_OLDEST:",
-        "each STP policy does its own thing (D-18)",
+        "each self-trade prevention policy does its own thing (D-18)",
     ),
     Mutant(
         "stp-ignores-group",
         _ENGINE,
         "and resting.stp_id == order.stp_id",
         "and resting.stp_id is not None",
-        "STP applies only within one stp_id (D-18)",
+        "Self-trade prevention applies only within one stp_id (D-18)",
     ),
     Mutant(
         "stp-id-zero-falsy",

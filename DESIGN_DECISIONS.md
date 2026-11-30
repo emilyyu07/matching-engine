@@ -254,7 +254,7 @@ changes no state.
   no `==`-based container can catch it. The check sits at the engine boundary.
   Coercing was rejected because it changes the client's request silently.
   Cost: `int` subclasses (`IntEnum`, numpy ints) are rejected too.
-- **STP fields together:** an `stp_id` alone protected a resting order but not
+- **Self-trade prevention fields together:** an `stp_id` alone protected a resting order but not
   an aggressing one; a policy alone has no group to match. Defaulting a policy
   would invent a client instruction.
 - **`stp_id` range:** any exact `int`. The engine only compares it with `==`,
@@ -404,7 +404,7 @@ trade at the aggressor's price. An independent second implementation can.
 **Decision:**
 
 - **Scope:** `reference/naive_engine.py` covers the whole SPEC: limit, market,
-  cancel, both STP policies, every reject and the validation order.
+  cancel, both self-trade prevention policies, every reject and the validation order.
 - **Written from SPEC.md only**, then reviewed line by line.
 - **Comparison after every command:** full event list (`==`) plus
   `depth(BUY)` / `depth(SELL)`. Depth catches state divergence that no event
@@ -414,9 +414,9 @@ trade at the aggressor's price. An independent second implementation can.
   `StpPolicy`, `CancelPurpose`) and no logic. Sharing validation would make
   reject paths agree by construction.
 - **Inputs:** `@given(st.lists(command))` over a narrow price band, small
-  quantities, a few STP ids, cancel ids overlapping live orders, and about 10%
+  quantities, a few self-trade prevention ids, cancel ids overlapping live orders, and about 10%
   invalid values. A failure prints a command list, which is directly a repro.
-  `hypothesis.event()` statistics measure how often trades, STP cancels,
+  `hypothesis.event()` statistics measure how often trades, self-trade prevention cancels,
   successful cancels and rejects occur.
 
 **Risks:**

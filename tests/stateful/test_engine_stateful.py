@@ -7,7 +7,8 @@ command it checks that:
 - every event carries its command's seq, and every command (accepted or
   rejected) consumes exactly one seq;
 - each Trade hits the front of the opposite side (best price, then oldest seq)
-  at the resting price, and never crosses orders STP should keep apart;
+  at the resting price, and never crosses orders that self-trade prevention
+  should keep apart;
 - an incoming order's quantity is fully accounted for: filled + rested or
   cancelled == submitted;
 - the rebuilt book matches the engine's depth and is_resting, and the engine's
