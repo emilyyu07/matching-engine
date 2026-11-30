@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { flash } from './flash'
+
   let {
     bid,
     ask,
@@ -13,13 +15,13 @@
 <!-- "The touch": best bid and best ask, the only prices that can trade right now. -->
 <div class="touch" role="row">
   <div class="quote" role="cell" aria-label="Best bid and best ask">
-    <span class="bid">{show(bid)}</span>
+    <span class="bid" use:flash={bid}>{show(bid)}</span>
     <span class="sep" aria-hidden="true"></span>
-    <span class="ask">{show(ask)}</span>
+    <span class="ask" use:flash={ask}>{show(ask)}</span>
   </div>
   <div class="meta" role="cell">
-    <span>Spread <b>{show(spread)}</b></span>
-    <span>Last <b>{show(last)}</b></span>
+    <span>Spread <b use:flash={spread}>{show(spread)}</b></span>
+    <span>Last <b use:flash={last}>{show(last)}</b></span>
   </div>
 </div>
 

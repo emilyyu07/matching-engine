@@ -25,8 +25,8 @@
   --accent: #c9b27c;
   --warn: #d98b5f;
 
-  --radius-sm: 4px;
-  --radius: 12px;
+  --radius-sm: 3px;
+  --radius: 8px;
 
   --sans: 'Geist Variable', ui-sans-serif, sans-serif;
   --mono: 'Geist Mono Variable', ui-monospace, monospace;
@@ -83,6 +83,45 @@ button {
 
 .error {
   color: var(--warn);
+}
+
+/* Tick flashes: a number that changes in place lights up, then settles. */
+.flash-up,
+.flash-down,
+.flash-change {
+  border-radius: 3px;
+}
+.flash-up {
+  animation: flash-up 450ms ease-out;
+}
+.flash-down {
+  animation: flash-down 450ms ease-out;
+}
+.flash-change {
+  animation: flash-change 450ms ease-out;
+}
+.no-flash .flash-up,
+.no-flash .flash-down,
+.no-flash .flash-change {
+  animation: none;
+}
+@keyframes flash-up {
+  from {
+    color: var(--bid);
+    background: rgb(111 207 155 / 0.3);
+  }
+}
+@keyframes flash-down {
+  from {
+    color: var(--ask);
+    background: rgb(229 127 132 / 0.3);
+  }
+}
+@keyframes flash-change {
+  from {
+    color: var(--accent);
+    background: rgb(201 178 124 / 0.3);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

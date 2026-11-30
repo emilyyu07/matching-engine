@@ -9,7 +9,8 @@
   }: { label: string; meta?: string; aside?: Snippet; children: Snippet } = $props()
 </script>
 
-<section class="card">
+<!-- A flat pane: the screen around it draws the hairlines between panes. -->
+<section class="pane">
   <header>
     <span class="label name">{label}</span>
     {#if aside}
@@ -22,17 +23,11 @@
 </section>
 
 <style>
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
-  }
   header {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    padding: 1rem 1.25rem 0.75rem;
+    padding: 0.875rem 1.25rem 0.625rem;
   }
   .name {
     min-width: 0;

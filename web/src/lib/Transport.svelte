@@ -37,6 +37,10 @@
     if (target.closest('input, select, textarea')) return
     if (event.key === 'ArrowRight') go(index + 1)
     else if (event.key === 'ArrowLeft') go(index - 1)
+    else if (event.key === ' ' && !target.closest('button, a')) {
+      event.preventDefault() // a focused button keeps Space for itself
+      togglePlay()
+    }
   }
 </script>
 

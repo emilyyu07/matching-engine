@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flash } from './flash'
   import { barFraction } from './ladder'
   import QueueStrip from './QueueStrip.svelte'
   import type { LevelView } from './types'
@@ -26,8 +27,8 @@
   <span class="depth" role="cell">
     <span class="bar" aria-hidden="true" style:width="{barFraction(cumulative, max) * 100}%"
     ></span>
-    <span class="num">{level.total}</span>
-    <span class="num">{cumulative}</span>
+    <span class="num" use:flash={level.total}>{level.total}</span>
+    <span class="num" use:flash={cumulative}>{cumulative}</span>
   </span>
 </div>
 

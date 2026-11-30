@@ -2,17 +2,22 @@
   import { onMount } from 'svelte'
   import { getScenarios, run } from './lib/api'
   import Card from './lib/Card.svelte'
+  import HintBar from './lib/HintBar.svelte'
   import Ladder from './lib/Ladder.svelte'
-  import { lastTradePrice, outcomeOf } from './lib/ladder'
+  import { outcomeOf } from './lib/ladder'
+  import { marketStats, tapeRows } from './lib/market'
   import { narrate } from './lib/narrate'
   import Narration from './lib/Narration.svelte'
   import OrderForm from './lib/OrderForm.svelte'
   import { baseCommands, branch, hasRoom, MAX_HISTORY } from './lib/sandbox'
   import ScenarioSwitcher from './lib/ScenarioSwitcher.svelte'
+  import StatusStrip from './lib/StatusStrip.svelte'
+  import Tape from './lib/Tape.svelte'
   import Transport from './lib/Transport.svelte'
   import type { CommandRequest, Scenario, Snapshot, Step } from './lib/types'
 
   const EMPTY: Snapshot = { bids: [], asks: [], hidden_levels: { bids: 0, asks: 0 } }
+  const FLASH_KEY = 'touch:flash'
 
   let scenarios = $state<Scenario[]>([])
   let selected = $state('starting-book')
@@ -24,9 +29,12 @@
   let sandbox = $state(false)
   let busy = $state(false)
   let submitError = $state<string | null>(null)
+  let flashOn = $state(true) // tick flashes are on unless you turned them off
 
   const scenario = $derived(scenarios.find((s) => s.name === selected))
   const step = $derived(steps[index])
+  const stats = $derived(marketStats(steps, index))
+  const tape = $derived(tapeRows(steps, index))
 
   async function load(name: string) {
     const target = scenarios.find((s) => s.name === name)
@@ -73,7 +81,21 @@
     void load(name)
   }
 
+  function toggleFlash() {
+    flashOn = !flashOn
+    try {
+      localStorage.setItem(FLASH_KEY, flashOn ? '1' : '0')
+    } catch {
+      /* storage unavailable: the choice just lasts for this visit */
+    }
+  }
+
   onMount(async () => {
+    try {
+      if (localStorage.getItem(FLASH_KEY) === '0') flashOn = false
+    } catch {
+      /* ignore */
+    }
     try {
       scenarios = await getScenarios()
       await load(selected)
@@ -84,59 +106,80 @@
 </script>
 
 <div class="page">
-  <header class="brand">
-    <svg class="mark" viewBox="0 0 22 12" aria-hidden="true">
-      <rect x="0" y="1" width="9" height="10" rx="2" fill="var(--bid)" />
-      <rect x="13" y="1" width="9" height="10" rx="2" fill="var(--ask)" />
-    </svg>
-    <h1>Touch</h1>
-    <span class="rule" aria-hidden="true"></span>
-    <span class="label">Order book simulation</span>
-  </header>
+  <div class="screen" class:no-flash={!flashOn}>
+    <header class="titlebar">
+      <svg class="mark" viewBox="0 0 22 12" aria-hidden="true">
+        <rect x="0" y="1" width="9" height="10" rx="2" fill="var(--bid)" />
+        <rect x="13" y="1" width="9" height="10" rx="2" fill="var(--ask)" />
+      </svg>
+      <h1>Touch</h1>
+      <span class="rule" aria-hidden="true"></span>
+      <span class="label">Order book simulation</span>
+      <span class="label mode">
+        <span class="mode-pip" class:live={sandbox} aria-hidden="true"></span>
+        {sandbox ? 'Sandbox' : 'Replay'}
+      </span>
+    </header>
 
-  {#if error}
-    <p class="error">Could not reach the server: {error}</p>
-  {:else}
-    <div class="grid">
-      <aside class="rail">
-        <ScenarioSwitcher {scenarios} {selected} onselect={select} />
-        <OrderForm {busy} error={submitError} onsubmit={submit} />
-      </aside>
+    <StatusStrip {stats} />
 
-      <div class="center">
-        <Card
-          label="Order book / {sandbox ? 'Sandbox' : (scenario?.title ?? '')}"
-          meta={steps.length > 0 ? `Step ${index + 1} / ${steps.length}` : ''}
-        >
-          <Ladder snapshot={step?.snapshot ?? EMPTY} last={lastTradePrice(steps, index)} />
-        </Card>
-        <div class="dock"><Transport {steps} bind:index /></div>
+    {#if error}
+      <p class="error failure">Could not reach the server: {error}</p>
+    {:else}
+      <div class="panes">
+        <section class="col rail">
+          <ScenarioSwitcher {scenarios} {selected} onselect={select} />
+          <OrderForm {busy} error={submitError} onsubmit={submit} />
+        </section>
+
+        <section class="col center">
+          <Card
+            label="Order book / {sandbox ? 'Sandbox' : (scenario?.title ?? '')}"
+            meta={steps.length > 0 ? `Step ${index + 1} / ${steps.length}` : ''}
+          >
+            <Ladder snapshot={step?.snapshot ?? EMPTY} last={stats.last} />
+          </Card>
+          <div class="dock"><Transport {steps} bind:index /></div>
+        </section>
+
+        <section class="col side">
+          {#if step}
+            <Narration
+              caption={notes[index] ?? ''}
+              events={step.events}
+              outcome={outcomeOf(step.events)}
+            />
+          {/if}
+          <Tape rows={tape} total={stats.trades} current={stats.seq} />
+        </section>
       </div>
+    {/if}
 
-      <aside>
-        {#if step}
-          <Narration
-            caption={notes[index] ?? ''}
-            events={step.events}
-            outcome={outcomeOf(step.events)}
-          />
-        {/if}
-      </aside>
-    </div>
-  {/if}
+    <HintBar flash={flashOn} ontoggle={toggleFlash} />
+  </div>
 </div>
 
 <style>
   .page {
-    max-width: 82rem;
+    max-width: 84rem;
     margin: 0 auto;
     padding: 2rem 1.5rem 3rem;
   }
-  .brand {
+
+  /* One instrument: a single bordered screen, panes divided by hairlines. */
+  .screen {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 30px 70px -40px rgb(0 0 0 / 0.9);
+  }
+  .titlebar {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin-bottom: 1.5rem;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--border);
   }
   .mark {
     width: 1.375rem;
@@ -154,35 +197,54 @@
     height: 0.875rem;
     background: var(--border);
   }
-  .grid {
-    display: grid;
-    gap: 1.25rem;
-    align-items: start;
+  .mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
   }
-  .rail {
+  .mode-pip {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--dim);
+  }
+  .mode-pip.live {
+    background: var(--accent);
+  }
+  .failure {
+    margin: 0;
+    padding: 1.25rem;
+  }
+
+  .panes {
     display: grid;
-    gap: 1.25rem;
+  }
+  .col {
+    display: grid;
     align-content: start;
-  }
-  .center {
-    display: grid;
-    gap: 1rem;
     min-width: 0;
+  }
+  .col > :global(* + *) {
+    border-top: 1px solid var(--border);
   }
   .dock {
     padding: 0.5rem 1.25rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
   }
 
-  /* Wide: scenarios | book | narration. Narrower: book, narration, scenarios. */
+  /* Wide: scenarios | book | narration and tape. Narrower: book first, rail last. */
   @media (min-width: 1100px) {
-    .grid {
+    .panes {
       grid-template-columns: 14.5rem minmax(0, 1fr) 21rem;
+    }
+    .col + .col {
+      border-left: 1px solid var(--border);
     }
   }
   @media (max-width: 1099px) {
+    .col + .col {
+      border-top: 1px solid var(--border);
+    }
     .center {
       order: -1;
     }
