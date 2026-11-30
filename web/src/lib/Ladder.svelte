@@ -44,59 +44,72 @@
     <span class="depth" role="columnheader"><span>Size</span><span>Total</span></span>
   </div>
 
-  <p class="more">{moreAsks > 0 ? `+${moreAsks} more ask levels` : ''}</p>
-  {#each asks as slot, i (slot ? slot.level.price : `blank-ask-${i}`)}
-    {#if slot}
-      <LevelRow
-        level={slot.level}
-        cumulative={slot.cumulative}
-        side="ask"
-        {max}
-        {maxLevel}
-        {selected}
-        {onselect}
-      />
-    {:else}
-      <div class="blank" aria-hidden="true"></div>
-    {/if}
-  {/each}
+  <div class="rows">
+    <p class="more">{moreAsks > 0 ? `+${moreAsks} more ask levels` : ''}</p>
+    {#each asks as slot, i (slot ? slot.level.price : `blank-ask-${i}`)}
+      {#if slot}
+        <LevelRow
+          level={slot.level}
+          cumulative={slot.cumulative}
+          side="ask"
+          {max}
+          {maxLevel}
+          {selected}
+          {onselect}
+        />
+      {:else}
+        <div class="blank" aria-hidden="true"></div>
+      {/if}
+    {/each}
 
-  <Touch
-    bid={snapshot.bids[0]?.price ?? null}
-    ask={snapshot.asks[0]?.price ?? null}
-    spread={spread(snapshot)}
-    {last}
-  />
+    <Touch
+      bid={snapshot.bids[0]?.price ?? null}
+      ask={snapshot.asks[0]?.price ?? null}
+      spread={spread(snapshot)}
+      {last}
+    />
 
-  {#each bids as slot, i (slot ? slot.level.price : `blank-bid-${i}`)}
-    {#if slot}
-      <LevelRow
-        level={slot.level}
-        cumulative={slot.cumulative}
-        side="bid"
-        {max}
-        {maxLevel}
-        {selected}
-        {onselect}
-      />
-    {:else}
-      <div class="blank" aria-hidden="true"></div>
-    {/if}
-  {/each}
-  <p class="more">
-    {empty ? 'The book is empty' : moreBids > 0 ? `+${moreBids} more bid levels` : ''}
-  </p>
+    {#each bids as slot, i (slot ? slot.level.price : `blank-bid-${i}`)}
+      {#if slot}
+        <LevelRow
+          level={slot.level}
+          cumulative={slot.cumulative}
+          side="bid"
+          {max}
+          {maxLevel}
+          {selected}
+          {onselect}
+        />
+      {:else}
+        <div class="blank" aria-hidden="true"></div>
+      {/if}
+    {/each}
+    <p class="more">
+      {empty ? 'The book is empty' : moreBids > 0 ? `+${moreBids} more bid levels` : ''}
+    </p>
+  </div>
 </div>
 
 <style>
   .ladder {
     --cols: 3.5rem minmax(8rem, 1fr) 10rem;
+    --gap: 1rem;
+    --num-pad: 0.5rem;
     --row-h: 1.9rem;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Spare height goes around the rows; the column header stays at the top. */
+  .rows {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
   }
   .head {
     display: grid;
     grid-template-columns: var(--cols);
-    gap: 1rem;
+    gap: var(--gap);
     padding-bottom: 0.25rem;
   }
   .price {
@@ -108,10 +121,18 @@
     text-align: right;
   }
   .depth span {
-    padding: 0 0.5rem;
+    padding: 0 var(--num-pad);
   }
   .blank {
     height: var(--row-h);
+  }
+  /* A phone: tighter columns so Size and Total are not cut off. */
+  @media (max-width: 640px) {
+    .ladder {
+      --cols: 2.75rem minmax(3.5rem, 1fr) 6.5rem;
+      --gap: 0.5rem;
+      --num-pad: 0.25rem;
+    }
   }
   /* A fixed-height line, so "+N more" appearing never moves anything. */
   .more {

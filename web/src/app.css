@@ -41,6 +41,14 @@
   box-sizing: border-box;
 }
 
+/* On a wide screen everything is in rem, so scaling the root scales the whole screen
+   to fit the viewport's width and height (16px at 1440 wide, up to 24px). */
+@media (min-width: 1100px) {
+  :root {
+    font-size: clamp(15px, min(0.8vw + 4.5px, 1.4vh + 5px), 24px);
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;

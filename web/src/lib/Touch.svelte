@@ -28,9 +28,10 @@
 <style>
   .touch {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 1rem;
+    gap: 0.5rem 1rem;
     margin: 0.35rem 0;
     padding: 0.5rem 0;
     border-block: 1px solid var(--hairline);

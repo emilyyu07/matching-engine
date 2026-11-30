@@ -47,7 +47,7 @@
     display: grid;
     grid-template-columns: var(--cols);
     align-items: center;
-    gap: 1rem;
+    gap: var(--gap, 1rem);
     height: var(--row-h);
     --side: var(--bid);
     --side-soft: var(--bid-soft);
@@ -84,7 +84,7 @@
   }
   .num {
     position: relative;
-    padding: 0 0.5rem;
+    padding: 0 var(--num-pad, 0.5rem);
     text-align: right;
   }
   .num:first-of-type {

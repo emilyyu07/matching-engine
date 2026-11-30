@@ -50,6 +50,17 @@
     }
   }
 
+  function toggleOpen() {
+    open = !open
+    // Bring the current scenario into view inside the scrolling list.
+    if (open) {
+      requestAnimationFrame(() => {
+        const active = list?.querySelector<HTMLElement>('.active')
+        if (list && active) list.scrollTop = Math.max(0, active.offsetTop - list.clientHeight / 3)
+      })
+    }
+  }
+
   function onListKey(event: KeyboardEvent) {
     const items = [...(list?.querySelectorAll('button') ?? [])]
     const at = items.indexOf(document.activeElement as HTMLButtonElement)
@@ -91,7 +102,7 @@
     class="current"
     aria-expanded={open}
     aria-controls="scenario-list"
-    onclick={() => (open = !open)}
+    onclick={toggleOpen}
   >
     <span class="title">{current?.title ?? ''}</span>
     <svg class="chevron" class:flip={open} viewBox="0 0 16 16" aria-hidden="true">
@@ -220,10 +231,16 @@
     gap: 2px;
     margin: 0 -0.25rem;
   }
+  /* Tall lists scroll inside the card, so opening it never pushes the order form away. */
   .drawer.open .inner {
+    position: relative;
+    max-height: 11.5rem;
     margin-top: 0.75rem;
     padding-top: 0.75rem;
+    overflow-y: auto;
     border-top: 1px solid var(--hairline);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
   }
   .inner button {
     display: flex;
