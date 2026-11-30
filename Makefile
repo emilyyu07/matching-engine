@@ -1,4 +1,4 @@
-.PHONY: test fast lint typecheck sim bench serve web-install web-dev web-check web-build demo
+.PHONY: test fast lint typecheck sim bench serve web-install web-dev web-check web-build demo vercel-dev
 
 test:
 	pytest -q -x
@@ -35,3 +35,7 @@ web-build:
 
 demo: web-build
 	python -m server
+
+# Runs the api and web services together behind one URL, like production.
+vercel-dev:
+	npx vercel@68.0.0 dev -L --listen 3000

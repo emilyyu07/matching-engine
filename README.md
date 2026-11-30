@@ -91,6 +91,26 @@ Level cost stays nearly flat as the book grows, so `SortedDict`'s documented
 O(√n) internals don't matter at these sizes (D-04). Absolute numbers are
 machine-specific; the scaling behavior is the claim.
 
+## Deploying on Vercel
+
+`vercel.json` deploys two services from this repo as one project:
+
+| Service | Root | Public path | What it is |
+|---|---|---|---|
+| `api` | `.` | `/api/*` | The Python engine behind `server.asgi:app` (an ASGI app, no dependencies beyond the engine's own) |
+| `web` | `web` | everything else | The Vite UI |
+
+The UI calls `/api/...` on its own origin, so neither service needs to know the
+other's address and no bindings are declared. The `api` service receives the
+path unchanged (`/api/run`), which is what `server.app.route()` expects.
+
+```bash
+make vercel-dev   # both services behind http://localhost:3000, as in production
+```
+
+The `api` service imports `sim/`, `reference/` and `tests/invariants/` at load time
+(through `sim.replay`), so those directories must stay in the deployed bundle.
+
 ## Layout
 
 ```

@@ -18,3 +18,7 @@ __pycache__/
 # Frontend
 web/node_modules/
 web/dist/
+
+# Vercel CLI state and Python build output
+.vercel/
+build/
