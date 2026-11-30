@@ -60,7 +60,7 @@
     position: relative;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    height: 1.75rem;
+    height: 1.5rem;
     align-items: center;
     font-family: var(--mono);
   }

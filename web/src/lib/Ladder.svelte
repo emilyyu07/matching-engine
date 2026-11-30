@@ -65,7 +65,7 @@
 <style>
   .ladder {
     --cols: 3.5rem minmax(8rem, 1fr) 10rem;
-    --row-h: 2.15rem;
+    --row-h: 1.9rem;
   }
   .head {
     display: grid;
@@ -89,11 +89,11 @@
   }
   /* A fixed-height line, so "+N more" appearing never moves anything. */
   .more {
-    height: 1.25rem;
+    height: 1rem;
     margin: 0;
     color: var(--muted);
-    font-size: 0.75rem;
-    line-height: 1.25rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
     text-align: center;
   }
 </style>

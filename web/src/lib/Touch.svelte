@@ -29,8 +29,8 @@
     justify-content: space-between;
     align-items: baseline;
     gap: 1rem;
-    margin: 0.5rem 0;
-    padding: 0.75rem 0;
+    margin: 0.35rem 0;
+    padding: 0.5rem 0;
     border-block: 1px solid var(--hairline);
   }
   .quote {
@@ -38,7 +38,7 @@
     align-items: center;
     gap: 0.9rem;
     font-family: var(--mono);
-    font-size: 1.75rem;
+    font-size: 1.5rem;
     font-weight: 500;
     letter-spacing: -0.01em;
   }
@@ -50,7 +50,7 @@
   }
   .sep {
     width: 1px;
-    height: 1.5rem;
+    height: 1.25rem;
     background: var(--border);
   }
   .meta {

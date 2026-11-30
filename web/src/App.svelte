@@ -4,10 +4,13 @@
   import Card from './lib/Card.svelte'
   import Ladder from './lib/Ladder.svelte'
   import { lastTradePrice, outcomeOf } from './lib/ladder'
+  import { narrate } from './lib/narrate'
   import Narration from './lib/Narration.svelte'
+  import OrderForm from './lib/OrderForm.svelte'
+  import { baseCommands, branch, hasRoom, MAX_HISTORY } from './lib/sandbox'
   import ScenarioSwitcher from './lib/ScenarioSwitcher.svelte'
   import Transport from './lib/Transport.svelte'
-  import type { Scenario, Snapshot, Step } from './lib/types'
+  import type { CommandRequest, Scenario, Snapshot, Step } from './lib/types'
 
   const EMPTY: Snapshot = { bids: [], asks: [], hidden_levels: { bids: 0, asks: 0 } }
 
@@ -16,6 +19,11 @@
   let steps = $state<Step[]>([])
   let index = $state(0)
   let error = $state<string | null>(null)
+  // Text under each step: a scenario's written caption, or generated for your own orders.
+  let notes = $state<string[]>([])
+  let sandbox = $state(false)
+  let busy = $state(false)
+  let submitError = $state<string | null>(null)
 
   const scenario = $derived(scenarios.find((s) => s.name === selected))
   const step = $derived(steps[index])
@@ -28,9 +36,35 @@
         target.steps.map((s) => s.command),
         'all',
       )
+      notes = target.steps.map((s) => s.caption)
       index = steps.length - 1
+      sandbox = false
+      submitError = null
     } catch (e) {
       error = e instanceof Error ? e.message : String(e)
+    }
+  }
+
+  // Replay everything up to the current step plus the new order; the server holds
+  // no session, so scrubbing back and submitting simply starts a new timeline.
+  async function submit(command: CommandRequest) {
+    if (busy) return
+    if (!hasRoom(steps, index)) {
+      submitError = `History is full (${MAX_HISTORY} orders). Pick a scenario to start over.`
+      return
+    }
+    busy = true
+    submitError = null
+    try {
+      const [step] = await run([...baseCommands(steps, index), command], 'last')
+      notes = branch(notes, index, narrate(command, step.events))
+      steps = branch(steps, index, step)
+      index = steps.length - 1
+      sandbox = true
+    } catch (e) {
+      submitError = e instanceof Error ? e.message : String(e)
+    } finally {
+      busy = false
     }
   }
 
@@ -64,11 +98,14 @@
     <p class="error">Could not reach the server: {error}</p>
   {:else}
     <div class="grid">
-      <aside class="rail"><ScenarioSwitcher {scenarios} {selected} onselect={select} /></aside>
+      <aside class="rail">
+        <ScenarioSwitcher {scenarios} {selected} onselect={select} />
+        <OrderForm {busy} error={submitError} onsubmit={submit} />
+      </aside>
 
       <div class="center">
         <Card
-          label="Order book / {scenario?.title ?? ''}"
+          label="Order book / {sandbox ? 'Sandbox' : (scenario?.title ?? '')}"
           meta={steps.length > 0 ? `Step ${index + 1} / ${steps.length}` : ''}
         >
           <Ladder snapshot={step?.snapshot ?? EMPTY} last={lastTradePrice(steps, index)} />
@@ -79,7 +116,7 @@
       <aside>
         {#if step}
           <Narration
-            caption={scenario?.steps[index]?.caption ?? ''}
+            caption={notes[index] ?? ''}
             events={step.events}
             outcome={outcomeOf(step.events)}
           />
@@ -121,6 +158,11 @@
     display: grid;
     gap: 1.25rem;
     align-items: start;
+  }
+  .rail {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
   }
   .center {
     display: grid;
